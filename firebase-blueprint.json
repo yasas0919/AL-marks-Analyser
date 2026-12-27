@@ -1,0 +1,233 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private student profile, preferences, grade thresholds, and target scores strictly owned by one authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owning user."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Student display name shown in greeting header and profile."
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 180,
+          "description": "Normalized email address of the authenticated user (PII, owner-only read)."
+        },
+        "stream": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "A/L stream label (e.g., A/L Physical Science)."
+        },
+        "examYear": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Target A/L examination year."
+        },
+        "school": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional school or college name."
+        },
+        "targetLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Short goal badge label (e.g., Target: 3 A's)."
+        },
+        "mottoSinhala": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Banner motto text."
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["dark", "light"],
+          "description": "Persisted portal color mode."
+        },
+        "thresholds": {
+          "type": "object",
+          "description": "Configurable A/L grade thresholds { A, B, C, S }."
+        },
+        "targets": {
+          "type": "object",
+          "description": "Target scores { combined_maths, physics, chemistry, pure, applied, weeklyTarget }."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when user account document was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when user account document was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "email",
+        "stream",
+        "examYear",
+        "targetLabel",
+        "mottoSinhala",
+        "theme",
+        "thresholds",
+        "targets",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PaperEntry": {
+      "title": "PaperEntry",
+      "description": "A single past paper or tuition class paper mark record strictly owned by one student.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Document ID matching the path wildcard paperId."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owning student."
+        },
+        "subject": {
+          "type": "string",
+          "enum": ["combined_maths", "physics", "chemistry"],
+          "description": "Subject identifier."
+        },
+        "mathSection": {
+          "type": "string",
+          "enum": ["pure", "applied"],
+          "description": "Section for Combined Mathematics papers."
+        },
+        "paperType": {
+          "type": "string",
+          "enum": ["past_paper", "model_class"],
+          "description": "Whether this is a Past Paper or Sir's / Tuition Class paper."
+        },
+        "year": {
+          "type": "number",
+          "description": "Past paper year (1990-2035)."
+        },
+        "teacherName": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Teacher or Sir's name for class papers."
+        },
+        "paperTitle": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Paper name or number for class papers."
+        },
+        "date": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 12,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "ISO date string YYYY-MM-DD."
+        },
+        "classCenter": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional tuition class or center name."
+        },
+        "rank": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Optional island or class rank."
+        },
+        "timeTakenMinutes": {
+          "type": "number",
+          "description": "Optional paper duration in minutes."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1500,
+          "description": "Optional weak topic and mistake notes."
+        },
+        "mcqScore": {
+          "type": "number",
+          "description": "Optional MCQ mark for Physics or Chemistry."
+        },
+        "mcqMax": {
+          "type": "number",
+          "description": "Optional MCQ max score (50 or 100)."
+        },
+        "essayScore": {
+          "type": "number",
+          "description": "Optional Essay/Structured mark for Physics or Chemistry."
+        },
+        "essayMax": {
+          "type": "number",
+          "description": "Optional Essay max score (50 or 100)."
+        },
+        "totalMarks": {
+          "type": "number",
+          "description": "Optional raw mark out of 100 for Combined Mathematics."
+        },
+        "totalPercent": {
+          "type": "number",
+          "description": "Normalized total percentage from 0 to 100."
+        },
+        "clientCreatedAt": {
+          "type": "number",
+          "description": "Epoch milliseconds used for deterministic intra-day sorting."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on create/update."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "subject",
+        "paperType",
+        "date",
+        "totalPercent",
+        "clientCreatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserAccount"
+      },
+      "description": "Private profile, theme preference, grade thresholds, and target scores for a single authenticated student."
+    },
+    "/users/{userId}/papers/{paperId}": {
+      "schema": {
+        "$ref": "#/entities/PaperEntry"
+      },
+      "description": "Subcollection of past papers and tuition class papers strictly isolated to userId."
+    }
+  }
+}

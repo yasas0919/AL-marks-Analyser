@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>A/L Paper Tracker</title>
+    <meta name="description" content="Minimalist past paper and tuition class marks tracker for Sri Lankan G.C.E. A/L Physical Science students covering Physics, Chemistry, and Combined Mathematics." />
+    <meta property="og:title" content="A/L Paper Tracker" />
+    <meta property="og:description" content="Minimalist past paper and tuition class marks tracker for Sri Lankan G.C.E. A/L Physical Science students covering Physics, Chemistry, and Combined Mathematics." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Sinhala:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script>
+      try {
+        var theme = localStorage.getItem('al_tracker_last_theme') || 'dark';
+        if (theme === 'dark') {
+          document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+        }
+      } catch (e) {
+        document.documentElement.classList.add('dark');
+      }
+    </script>
+  </head>
+  <body class="bg-[#f4f6fa] text-slate-900 dark:bg-[#0f172a] dark:text-slate-100 antialiased selection:bg-cyan-500/20 selection:text-cyan-900 dark:selection:bg-cyan-500/30 dark:selection:text-cyan-100">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

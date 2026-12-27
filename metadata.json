@@ -1,0 +1,6 @@
+{
+  "name": "A/L Paper Tracker",
+  "description": "Minimalist past paper and tuition class marks tracker for Sri Lankan G.C.E. A/L Physical Science students covering Physics, Chemistry, and Combined Mathematics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

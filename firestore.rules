@@ -1,0 +1,269 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Reusable Hardened Primitives
+    // ------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Strictly UID-scoped ownership (never relies on client-spoofable email claims)
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalNumber(data, field, minVal, maxVal) {
+      return !(field in data) || (data[field] is number && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    function isValidThresholds(th) {
+      return th is map
+        && th.keys().hasAll(['A', 'B', 'C', 'S'])
+        && th.keys().hasOnly(['A', 'B', 'C', 'S'])
+        && th.A is number && th.B is number && th.C is number && th.S is number
+        && th.A <= 100 && th.S >= 0
+        && th.A > th.B && th.B > th.C && th.C > th.S;
+    }
+
+    function isValidTargets(t) {
+      return t is map
+        && t.keys().hasAll(['combined_maths', 'physics', 'chemistry', 'pure', 'applied', 'weeklyTarget'])
+        && t.keys().hasOnly(['combined_maths', 'physics', 'chemistry', 'pure', 'applied', 'weeklyTarget'])
+        && t.combined_maths is number && t.combined_maths >= 1 && t.combined_maths <= 100
+        && t.physics is number && t.physics >= 1 && t.physics <= 100
+        && t.chemistry is number && t.chemistry >= 1 && t.chemistry <= 100
+        && t.pure is number && t.pure >= 1 && t.pure <= 100
+        && t.applied is number && t.applied >= 1 && t.applied <= 100
+        && t.weeklyTarget is number && t.weeklyTarget >= 1 && t.weeklyTarget <= 100;
+    }
+
+    function isValidUserAccount(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'name',
+          'email',
+          'stream',
+          'examYear',
+          'targetLabel',
+          'mottoSinhala',
+          'theme',
+          'thresholds',
+          'targets',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'name',
+          'email',
+          'stream',
+          'examYear',
+          'school',
+          'targetLabel',
+          'mottoSinhala',
+          'theme',
+          'thresholds',
+          'targets',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.email is string && data.email.size() <= 180
+        && data.stream is string && data.stream.size() >= 1 && data.stream.size() <= 80
+        && data.examYear is string && data.examYear.size() >= 1 && data.examYear.size() <= 40
+        && isOptionalString(data, 'school', 120)
+        && data.targetLabel is string && data.targetLabel.size() >= 1 && data.targetLabel.size() <= 60
+        && data.mottoSinhala is string && data.mottoSinhala.size() >= 1 && data.mottoSinhala.size() <= 120
+        && (data.theme == 'dark' || data.theme == 'light')
+        && isValidThresholds(data.thresholds)
+        && isValidTargets(data.targets)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPaperEntry(data, userId, paperId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'subject',
+          'paperType',
+          'date',
+          'totalPercent',
+          'clientCreatedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'subject',
+          'mathSection',
+          'paperType',
+          'year',
+          'teacherName',
+          'paperTitle',
+          'date',
+          'classCenter',
+          'rank',
+          'timeTakenMinutes',
+          'notes',
+          'mcqScore',
+          'mcqMax',
+          'essayScore',
+          'essayMax',
+          'totalMarks',
+          'totalPercent',
+          'clientCreatedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == paperId
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && (data.subject == 'combined_maths' || data.subject == 'physics' || data.subject == 'chemistry')
+        && (!('mathSection' in data) || data.mathSection == 'pure' || data.mathSection == 'applied')
+        && (data.paperType == 'past_paper' || data.paperType == 'model_class')
+        && isOptionalNumber(data, 'year', 1990, 2035)
+        && isOptionalString(data, 'teacherName', 100)
+        && isOptionalString(data, 'paperTitle', 120)
+        && data.date is string && data.date.size() >= 8 && data.date.size() <= 12 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && isOptionalString(data, 'classCenter', 120)
+        && isOptionalString(data, 'rank', 60)
+        && isOptionalNumber(data, 'timeTakenMinutes', 1, 1000)
+        && isOptionalString(data, 'notes', 1500)
+        && isOptionalNumber(data, 'mcqScore', 0, 100)
+        && isOptionalNumber(data, 'mcqMax', 1, 100)
+        && isOptionalNumber(data, 'essayScore', 0, 100)
+        && isOptionalNumber(data, 'essayMax', 1, 100)
+        && isOptionalNumber(data, 'totalMarks', 0, 100)
+        && data.totalPercent is number && data.totalPercent >= 0 && data.totalPercent <= 100
+        && data.clientCreatedAt is number && data.clientCreatedAt >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ------------------------------------------------------------------
+    // /users/{userId} — Private Owner-Only Account & Settings
+    // PII (email, school) is strictly readable/writable by the owning UID only.
+    // No blanket reads or listing allowed.
+    // ------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserAccount(incoming(), userId)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update theme preference
+          incoming().diff(existing()).affectedKeys().hasOnly(['theme', 'updatedAt'])
+          // Action: Update profile details
+          || incoming().diff(existing()).affectedKeys().hasOnly(['name', 'email', 'stream', 'examYear', 'school', 'targetLabel', 'mottoSinhala', 'updatedAt'])
+          // Action: Update targets
+          || incoming().diff(existing()).affectedKeys().hasOnly(['targets', 'updatedAt'])
+          // Action: Update grade thresholds
+          || incoming().diff(existing()).affectedKeys().hasOnly(['thresholds', 'updatedAt'])
+          // Action: Full settings restore/import
+          || incoming().diff(existing()).affectedKeys().hasOnly(['name', 'email', 'stream', 'examYear', 'school', 'targetLabel', 'mottoSinhala', 'theme', 'thresholds', 'targets', 'updatedAt'])
+        );
+
+      allow delete: if isOwner(userId)
+        && isValidId(userId)
+        && existing().ownerId == request.auth.uid;
+
+      // ------------------------------------------------------------------
+      // /users/{userId}/papers/{paperId} — Strictly Isolated Paper Marks
+      // ------------------------------------------------------------------
+      match /papers/{paperId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(paperId)
+          && existing().ownerId == request.auth.uid;
+
+        allow list: if isOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(paperId)
+          && isValidPaperEntry(incoming(), userId, paperId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(paperId)
+          && isValidPaperEntry(incoming(), userId, paperId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'subject',
+            'mathSection',
+            'paperType',
+            'year',
+            'teacherName',
+            'paperTitle',
+            'date',
+            'classCenter',
+            'rank',
+            'timeTakenMinutes',
+            'notes',
+            'mcqScore',
+            'mcqMax',
+            'essayScore',
+            'essayMax',
+            'totalMarks',
+            'totalPercent',
+            'clientCreatedAt',
+            'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(paperId)
+          && existing().ownerId == request.auth.uid;
+      }
+    }
+  }
+}
